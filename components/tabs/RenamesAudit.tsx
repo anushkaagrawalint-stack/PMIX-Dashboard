@@ -142,6 +142,22 @@ export default function RenamesAudit({
     csvDownload('renames_audit.csv', headers, rows);
   }
 
+  // Every decision made so far, with the Yes/No mark spelled out — "what it
+  // was" (raw_name) vs "what it is now" (clean_name it merged into, or itself
+  // if kept apart), plus who decided and when.
+  function exportDecisionsCsv() {
+    const headers = ['Item Name (Was)', 'Decision', 'Merged Into (Is Now)', 'Lifetime Qty', 'Decided By', 'Date'];
+    const rows = [...confirmed, ...rejected].map(d => [
+      d.raw_name,
+      d.decision === 'confirmed' ? 'Yes' : 'No',
+      d.decision === 'confirmed' ? d.clean_name : d.raw_name,
+      d.qty,
+      d.source === 'seeded' ? 'existing rule' : (d.decided_by ?? 'user'),
+      d.updated_at.slice(0, 10),
+    ]);
+    csvDownload('renames_decisions.csv', headers, rows);
+  }
+
   const TABS: { id: Section; label: string; count: number }[] = [
     { id: 'suggested', label: 'Suggested',      count: mergeSuggestions.length },
     { id: 'decided',   label: 'Renamed',        count: mergeDecisions.length },
@@ -182,6 +198,12 @@ export default function RenamesAudit({
           value={search} onChange={e => setSearch(e.target.value)}
           placeholder="Search names…" className="srch" style={{ marginLeft: 'auto' }}
         />
+        {canEdit && section === 'decided' && (
+          <button className="drb" onClick={exportDecisionsCsv} style={{ minWidth: 0, padding: '6px 12px' }}>
+            <i className="ti ti-download" style={{ fontSize: 12, marginRight: 4 }} />
+            Export CSV
+          </button>
+        )}
         {canEdit && section === 'history' && (
           <button className="drb" onClick={exportCsv} style={{ minWidth: 0, padding: '6px 12px' }}>
             <i className="ti ti-download" style={{ fontSize: 12, marginRight: 4 }} />

@@ -11,7 +11,7 @@ export const CHANNEL_FROM_MENU_SQL = `
     WHEN menu_name = 'CATERING'                                THEN 'CATERING'
     WHEN menu_name = 'CATERING - 3PD'                          THEN 'CATERING_3PD'
     WHEN menu_name = 'OFFSITE POP-UPS'                         THEN 'OFFSITE'
-    WHEN menu_name = 'EZCATER'                                  THEN 'EZCATER'
+    WHEN menu_name = 'EZCATER'                                  THEN 'CATERING_3PD'  -- TEMP merge (undo: revert to 'EZCATER')
     WHEN menu_name IS NULL                                      THEN 'OPEN_ITEMS'
     ELSE 'OFFSITE'
   END
@@ -34,7 +34,7 @@ export function deriveChannelFromMenuName(menuName: string | null | undefined): 
   if (menuName === 'CATERING') return 'CATERING';
   if (menuName === 'CATERING - 3PD') return 'CATERING_3PD';
   if (menuName === 'OFFSITE POP-UPS') return 'OFFSITE';
-  if (menuName === 'EZCATER') return 'EZCATER';
+  if (menuName === 'EZCATER') return 'CATERING_3PD';  // TEMP merge (undo: revert to 'EZCATER')
   return 'OFFSITE';
 }
 
@@ -65,7 +65,10 @@ export const CHANNELS = [
   { code: 'CATERING',    label: 'Catering',      color: '#f5a623' },
   { code: 'CATERING_3PD',label: 'Catering 3PD', color: '#e08f00' },
   { code: 'OFFSITE',     label: 'Offsite',       color: '#2ec4b6' },
-  { code: 'EZCATER',     label: 'EzCater',       color: '#e11d48' },
+  // TEMP merge: EzCater folded into Catering 3PD (no line is ever tagged
+  // 'EZCATER' anymore — see CHANNEL_FROM_MENU_SQL above), so it's hidden from
+  // pickers here too. Undo: uncomment to bring back as its own channel.
+  // { code: 'EZCATER',     label: 'EzCater',       color: '#e11d48' },
   { code: 'OPEN_ITEMS',  label: 'Open Items',    color: '#94a3b8' },
 ] as const;
 
