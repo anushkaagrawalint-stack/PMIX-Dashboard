@@ -3245,12 +3245,24 @@ export async function getNeedsReview(dr: DateRange): Promise<NeedsReviewRow[]> {
         os.amount,
         os.item_count,
         COALESCE(p.alt_payment_name,'')                      AS alt_payment_name,
+        -- Two independent signals, checked in order: the payment vendor (most
+        -- direct) first, then the dining-option label as a second opinion —
+        -- catches orders that were never paid via a recognizable vendor
+        -- (e.g. a corporate card) but whose dining option still names one.
+        -- See the "dining_option as a cross-check, not a driver" discussion.
         CASE
           WHEN p.alt_payment_name IN ('EzCater','Ez Cater','HUNGRY','Sharebite',
             'Territory Foods','Cater Cow','WCK','Food Fleet','ZeroCater','Cater2Me')
           THEN 'CATERING'
           WHEN p.alt_payment_name IN ('Fooda','Aramark','Eurest','Metz Corp',
             'Taher','Foodworks','Cureate','Guest Services')
+          THEN 'OFFSITE'
+          WHEN fol.dining_option ILIKE ANY (ARRAY['%ez cater%','%ezcater%','%hungry%',
+            '%sharebite%','%territory%','%cater cow%','%zerocater%','%cater2me%',
+            '%world central kitchen%','%wck%','%food fleet%','%club feast%','%catering%'])
+          THEN 'CATERING'
+          WHEN fol.dining_option ILIKE ANY (ARRAY['%fooda%','%aramark%','%eurest%',
+            '%metz%','%taher%','%foodworks%','%cureate%','%guest services%'])
           THEN 'OFFSITE'
           ELSE NULL
         END AS suggested_channel
@@ -3271,6 +3283,13 @@ export async function getNeedsReview(dr: DateRange): Promise<NeedsReviewRow[]> {
           OR
           p.alt_payment_name IN ('Fooda','Aramark','Eurest','Metz Corp',
             'Taher','Foodworks','Cureate','Guest Services')
+          OR
+          fol.dining_option ILIKE ANY (ARRAY['%ez cater%','%ezcater%','%hungry%',
+            '%sharebite%','%territory%','%cater cow%','%zerocater%','%cater2me%',
+            '%world central kitchen%','%wck%','%food fleet%','%club feast%','%catering%'])
+          OR
+          fol.dining_option ILIKE ANY (ARRAY['%fooda%','%aramark%','%eurest%',
+            '%metz%','%taher%','%foodworks%','%cureate%','%guest services%'])
         )
       ORDER BY fol.order_guid, fol.line_total DESC
       LIMIT 500
